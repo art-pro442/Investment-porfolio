@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>투자 포트폴리오 관리</title>
+  <style>
+    :root{
+      --bg:#f4f6f8;
+      --card:#ffffff;
+      --text:#17202a;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --primary:#2563eb;
+      --primary-soft:#eff6ff;
+      --positive:#15803d;
+      --negative:#dc2626;
+      --warning:#b45309;
+      --shadow:0 8px 24px rgba(15,23,42,.06);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",Roboto,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{max-width:1440px;margin:0 auto;padding:28px}
+    .header{
+      display:flex;justify-content:space-between;gap:16px;align-items:flex-start;
+      margin-bottom:22px;
+    }
+    h1{margin:0;font-size:30px;letter-spacing:-.04em}
+    .subtitle{margin:8px 0 0;color:var(--muted);font-size:14px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    button,.file-label{
+      border:1px solid var(--line);background:#fff;color:var(--text);
+      border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer;
+      font-size:13px;transition:.15s;
+    }
+    button:hover,.file-label:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+    .primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .danger{color:var(--negative)}
+    input[type=file]{display:none}
+    .summary{
+      display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px
+    }
+    .card{
+      background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .metric{padding:18px}
+    .metric .label{color:var(--muted);font-size:13px;margin-bottom:9px}
+    .metric .value{font-size:24px;font-weight:800;letter-spacing:-.03em}
+    .metric .sub{font-size:12px;color:var(--muted);margin-top:7px}
+    .positive{color:var(--positive)!important}
+    .negative{color:var(--negative)!important}
+    .main-grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(300px,.9fr);gap:18px}
+    .section{padding:18px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .section-title{font-size:18px;font-weight:800}
+    .section-desc{font-size:12px;color:var(--muted);margin-top:4px}
+    .account-block{
+      border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px;background:#fff
+    }
+    .account-head{
+      padding:14px;background:#fafafa;border-bottom:1px solid var(--line);
+      display:grid;grid-template-columns:1.2fr .9fr .9fr .9fr auto;gap:10px;align-items:end;
+    }
+    label{font-size:11px;color:var(--muted);display:block;margin-bottom:5px}
+    input,select{
+      width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;
+      font-size:13px;background:#fff;color:var(--text);
+    }
+    input:focus,select:focus{outline:2px solid #bfdbfe;border-color:#60a5fa}
+    table{width:100%;border-collapse:collapse;min-width:980px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--line);font-size:12px;text-align:right;white-space:nowrap}
+    th{background:#fcfcfd;color:var(--muted);font-weight:700}
+    th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+    .table-wrap{overflow:auto}
+    .row-actions{display:flex;justify-content:center}
+    .icon-btn{padding:7px 9px;border-radius:8px}
+    .account-footer{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:12px 14px;background:#fafafa
+    }
+    .account-total{font-size:13px;font-weight:800}
+    .side-stack{display:grid;gap:18px;align-content:start}
+    .bar-row{margin-bottom:14px}
+    .bar-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:6px}
+    .bar{height:9px;background:#eef2f7;border-radius:999px;overflow:hidden}
+    .bar > span{display:block;height:100%;background:var(--primary);border-radius:999px}
+    .allocation-empty{color:var(--muted);font-size:13px;padding:16px 0}
+    .note{
+      padding:14px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;
+      font-size:12px;line-height:1.7;color:#475569
+    }
+    .empty-state{
+      border:1px dashed #cbd5e1;border-radius:14px;padding:46px 20px;text-align:center;
+      background:#f8fafc;color:var(--muted)
+    }
+    .empty-state strong{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
+    .empty-state p{margin:0 0 18px;font-size:13px;line-height:1.6}
+    .empty-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+    .footer-note{margin-top:18px;color:var(--muted);font-size:11px;text-align:center}
+    .pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:11px;font-weight:800}
+    @media (max-width:1100px){
+      .summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .main-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:700px){
+      .wrap{padding:16px}
+      .header{flex-direction:column}
+      .toolbar{justify-content:flex-start}
+      .summary{grid-template-columns:1fr}
+      .account-head{grid-template-columns:1fr 1fr}
+      h1{font-size:25px}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>투자 포트폴리오 관리</h1>
+      <p class="subtitle">계좌와 종목 정보를 입력하면 투자원금, 평가금액, 손익, 수익률과 비중을 자동 계산합니다.</p>
+    </div>
+    <div class="toolbar">
+      <button class="primary" onclick="addAccount()">+ 계좌 추가</button>
+      <button onclick="loadSampleData()">예시 데이터 불러오기</button>
+      <button onclick="saveData()">저장</button>
+      <button onclick="exportJSON()">JSON 내보내기</button>
+      <label class="file-label">JSON 불러오기<input type="file" accept=".json" onchange="importJSON(event)"></label>
+      <button class="danger" onclick="resetAll()">전체 초기화</button>
+    </div>
+  </div>
+
+  <section class="summary">
+    <div class="card metric"><div class="label">총 투자원금</div><div class="value" id="totalCost">0원</div><div class="sub">수량 × 평균매수가</div></div>
+    <div class="card metric"><div class="label">총 평가금액</div><div class="value" id="totalValue">0원</div><div class="sub">수량 × 현재가</div></div>
+    <div class="card metric"><div class="label">총 평가손익</div><div class="value" id="totalProfit">0원</div><div class="sub">평가금액 - 투자원금</div></div>
+    <div class="card metric"><div class="label">총 수익률</div><div class="value" id="totalReturn">0.00%</div><div class="sub">평가손익 ÷ 투자원금</div></div>
+    <div class="card metric"><div class="label">월 예상 분배금</div><div class="value" id="monthlyIncome">0원</div><div class="sub">종목별 월 분배금 합계</div></div>
+  </section>
+
+  <div class="main-grid">
+    <section class="card section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">계좌 및 보유 종목</div>
+          <div class="section-desc">금액은 숫자만 입력해도 됩니다. 통화별 환율을 적용해 원화 기준으로 합산합니다.</div>
+        </div>
+        <span class="pill" id="accountCount">0개 계좌</span>
+      </div>
+      <div id="accounts"></div>
+    </section>
+
+    <aside class="side-stack">
+      <section class="card section">
+        <div class="section-head"><div class="section-title">계좌별 비중</div></div>
+        <div id="accountAllocation"></div>
+      </section>
+
+      <section class="card section">
+        <div class="section-head"><div class="section-title">종목별 비중</div></div>
+        <div id="holdingAllocation"></div>
+      </section>
+
+      <section class="card section">
+        <div class="section-head"><div class="section-title">사용 안내</div></div>
+        <div class="note">
+          1. 계좌명과 증권사를 입력합니다.<br>
+          2. 계좌 통화와 환율을 설정합니다.<br>
+          3. 종목명, 수량, 평균매수가, 현재가를 입력합니다.<br>
+          4. 월 분배금이 있다면 종목별 예상 금액을 입력합니다.<br>
+          5. 브라우저 저장 버튼으로 현재 자료를 보관할 수 있습니다.<br><br>
+          ※ 데이터는 서버로 전송되지 않고 이 브라우저의 로컬 저장소에만 저장됩니다.
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="footer-note">개인 포트폴리오 기록용 도구 · 투자 판단은 별도 검토가 필요합니다.</div>
+</div>
+
+<script>
+const STORAGE_KEY = "investmentPortfolioV1";
+
+function createSamplePortfolio(){
+  return {
+    accounts: [
+      {
+        id: crypto.randomUUID(),
+        name: "토스증권",
+        broker: "토스증권",
+        currency: "USD",
+        exchangeRate: 1380,
+        holdings: [
+          { id: crypto.randomUUID(), ticker: "SCHD", name: "Schwab US Dividend Equity ETF", qty: 10, avgPrice: 27.5, currentPrice: 28.4, monthlyIncome: 0, memo: "장기 배당" }
+        ]
+      },
+      {
+        id: crypto.randomUUID(),
+        name: "연금저축",
+        broker: "현대차증권",
+        currency: "KRW",
+        exchangeRate: 1,
+        holdings: [
+          { id: crypto.randomUUID(), ticker: "ETF", name: "국내 배당 ETF", qty: 100, avgPrice: 10500, currentPrice: 10900, monthlyIncome: 30000, memo: "연금계좌" }
+        ]
+      }
+    ]
+  };
+}
+
+let portfolio = createSamplePortfolio();
+
+function money(n){
+  if(!Number.isFinite(n)) n = 0;
+  return Math.round(n).toLocaleString("ko-KR") + "원";
+}
+function numberValue(v){ return Number(String(v).replace(/,/g,"")) || 0; }
+function pct(n){ return (Number.isFinite(n) ? n : 0).toFixed(2) + "%"; }
+function signedClass(n){ return n > 0 ? "positive" : n < 0 ? "negative" : ""; }
+function accountValue(account){
+  const rate = numberValue(account.exchangeRate) || 1;
+  return account.holdings.reduce((sum,h)=>sum + numberValue(h.qty)*numberValue(h.currentPrice)*rate,0);
+}
+function accountCost(account){
+  const rate = numberValue(account.exchangeRate) || 1;
+  return account.holdings.reduce((sum,h)=>sum + numberValue(h.qty)*numberValue(h.avgPrice)*rate,0);
+}
+
+function render(){
+  const root = document.getElementById("accounts");
+  root.innerHTML = "";
+  if(!portfolio.accounts.length){
+    root.innerHTML = `
+      <div class="empty-state">
+        <strong>아직 등록된 계좌가 없습니다.</strong>
+        <p>새 계좌를 직접 추가하거나 예시 데이터를 불러와 화면 구성을 확인하세요.</p>
+        <div class="empty-actions">
+          <button class="primary" onclick="addAccount()">+ 첫 계좌 추가</button>
+          <button onclick="loadSampleData()">예시 데이터 불러오기</button>
+        </div>
+      </div>`;
+  }
+  portfolio.accounts.forEach(account => {
+    const cost = accountCost(account);
+    const value = accountValue(account);
+    const profit = value - cost;
+    const ret = cost ? profit/cost*100 : 0;
+
+    const block = document.createElement("div");
+    block.className = "account-block";
+    block.innerHTML = `
+      <div class="account-head">
+        <div><label>계좌명</label><input value="${escapeHtml(account.name)}" oninput="updateAccount('${account.id}','name',this.value)"></div>
+        <div><label>증권사</label><input value="${escapeHtml(account.broker)}" oninput="updateAccount('${account.id}','broker',this.value)"></div>
+        <div><label>기준 통화</label>
+          <select onchange="updateCurrency('${account.id}',this.value)">
+            <option value="KRW" ${account.currency==="KRW"?"selected":""}>KRW</option>
+            <option value="USD" ${account.currency==="USD"?"selected":""}>USD</option>
+            <option value="JPY" ${account.currency==="JPY"?"selected":""}>JPY</option>
+            <option value="EUR" ${account.currency==="EUR"?"selected":""}>EUR</option>
+          </select>
+        </div>
+        <div><label>원화 환율</label><input type="number" step="0.01" value="${account.exchangeRate}" oninput="updateAccount('${account.id}','exchangeRate',this.value,true)"></div>
+        <button class="danger" onclick="removeAccount('${account.id}')">계좌 삭제</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>티커</th><th>종목명</th><th>수량</th><th>평균매수가</th><th>현재가</th>
+              <th>투자원금(원)</th><th>평가금액(원)</th><th>평가손익</th><th>수익률</th>
+              <th>월 분배금(원)</th><th>메모</th><th>삭제</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${account.holdings.map(h => holdingRow(account,h)).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="account-footer">
+        <button onclick="addHolding('${account.id}')">+ 종목 추가</button>
+        <div class="account-total">
+          투자원금 ${money(cost)} · 평가금액 ${money(value)} ·
+          <span class="${signedClass(profit)}">${money(profit)} (${pct(ret)})</span>
+        </div>
+      </div>`;
+    root.appendChild(block);
+  });
+  updateSummary();
+  renderAllocations();
+  document.getElementById("accountCount").textContent = portfolio.accounts.length + "개 계좌";
+}
+
+function holdingRow(account,h){
+  const rate = numberValue(account.exchangeRate) || 1;
+  const cost = numberValue(h.qty)*numberValue(h.avgPrice)*rate;
+  const value = numberValue(h.qty)*numberValue(h.currentPrice)*rate;
+  const profit = value-cost;
+  const ret = cost ? profit/cost*100 : 0;
+  return `<tr>
+    <td><input value="${escapeHtml(h.ticker)}" oninput="updateHolding('${account.id}','${h.id}','ticker',this.value)"></td>
+    <td><input value="${escapeHtml(h.name)}" oninput="updateHolding('${account.id}','${h.id}','name',this.value)"></td>
+    <td><input type="number" step="0.0001" value="${h.qty}" oninput="updateHolding('${account.id}','${h.id}','qty',this.value,true)"></td>
+    <td><input type="number" step="0.01" value="${h.avgPrice}" oninput="updateHolding('${account.id}','${h.id}','avgPrice',this.value,true)"></td>
+    <td><input type="number" step="0.01" value="${h.currentPrice}" oninput="updateHolding('${account.id}','${h.id}','currentPrice',this.value,true)"></td>
+    <td>${money(cost)}</td>
+    <td>${money(value)}</td>
+    <td class="${signedClass(profit)}">${money(profit)}</td>
+    <td class="${signedClass(ret)}">${pct(ret)}</td>
+    <td><input type="number" step="1" value="${h.monthlyIncome || 0}" oninput="updateHolding('${account.id}','${h.id}','monthlyIncome',this.value,true)"></td>
+    <td><input value="${escapeHtml(h.memo || "")}" oninput="updateHolding('${account.id}','${h.id}','memo',this.value)"></td>
+    <td><div class="row-actions"><button class="icon-btn danger" onclick="removeHolding('${account.id}','${h.id}')">×</button></div></td>
+  </tr>`;
+}
+
+function escapeHtml(str){
+  return String(str ?? "").replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
+}
+
+function updateAccount(accountId,key,value,isNumber=false){
+  const a = portfolio.accounts.find(x=>x.id===accountId);
+  if(!a) return;
+  a[key] = isNumber ? numberValue(value) : value;
+  render();
+}
+function updateCurrency(accountId,currency){
+  const a = portfolio.accounts.find(x=>x.id===accountId);
+  if(!a) return;
+  a.currency = currency;
+  if(currency==="KRW") a.exchangeRate=1;
+  else if(currency==="USD" && a.exchangeRate===1) a.exchangeRate=1380;
+  else if(currency==="JPY" && a.exchangeRate===1) a.exchangeRate=9.3;
+  else if(currency==="EUR" && a.exchangeRate===1) a.exchangeRate=1580;
+  render();
+}
+function updateHolding(accountId,holdingId,key,value,isNumber=false){
+  const a = portfolio.accounts.find(x=>x.id===accountId);
+  const h = a?.holdings.find(x=>x.id===holdingId);
+  if(!h) return;
+  h[key] = isNumber ? numberValue(value) : value;
+  render();
+}
+function addAccount(){
+  portfolio.accounts.push({
+    id: crypto.randomUUID(), name:"새 계좌", broker:"", currency:"KRW", exchangeRate:1, holdings:[]
+  });
+  render();
+}
+function removeAccount(id){
+  if(confirm("이 계좌와 포함된 종목을 삭제할까요?")){
+    portfolio.accounts = portfolio.accounts.filter(a=>a.id!==id);
+    render();
+  }
+}
+function addHolding(accountId){
+  const a = portfolio.accounts.find(x=>x.id===accountId);
+  if(!a) return;
+  a.holdings.push({id:crypto.randomUUID(),ticker:"",name:"새 종목",qty:0,avgPrice:0,currentPrice:0,monthlyIncome:0,memo:""});
+  render();
+}
+function removeHolding(accountId,holdingId){
+  const a = portfolio.accounts.find(x=>x.id===accountId);
+  if(!a) return;
+  a.holdings = a.holdings.filter(h=>h.id!==holdingId);
+  render();
+}
+function updateSummary(){
+  let cost=0,value=0,income=0;
+  portfolio.accounts.forEach(a=>{
+    cost += accountCost(a);
+    value += accountValue(a);
+    income += a.holdings.reduce((s,h)=>s+numberValue(h.monthlyIncome),0);
+  });
+  const profit=value-cost;
+  const ret=cost?profit/cost*100:0;
+  document.getElementById("totalCost").textContent=money(cost);
+  document.getElementById("totalValue").textContent=money(value);
+  const profitEl=document.getElementById("totalProfit");
+  profitEl.textContent=money(profit); profitEl.className="value "+signedClass(profit);
+  const returnEl=document.getElementById("totalReturn");
+  returnEl.textContent=pct(ret); returnEl.className="value "+signedClass(ret);
+  document.getElementById("monthlyIncome").textContent=money(income);
+}
+function renderAllocations(){
+  const total = portfolio.accounts.reduce((s,a)=>s+accountValue(a),0);
+  const accRoot=document.getElementById("accountAllocation");
+  if(!total){accRoot.innerHTML='<div class="allocation-empty">평가금액을 입력하면 비중이 표시됩니다.</div>';}
+  else{
+    accRoot.innerHTML=portfolio.accounts
+      .map(a=>({name:a.name||"이름 없는 계좌",value:accountValue(a)}))
+      .sort((a,b)=>b.value-a.value)
+      .map(x=>barHtml(x.name,x.value,total)).join("");
+  }
+
+  const holdings=[];
+  portfolio.accounts.forEach(a=>{
+    const rate=numberValue(a.exchangeRate)||1;
+    a.holdings.forEach(h=>{
+      holdings.push({
+        name:(h.ticker || h.name || "이름 없는 종목"),
+        value:numberValue(h.qty)*numberValue(h.currentPrice)*rate
+      });
+    });
+  });
+  const hRoot=document.getElementById("holdingAllocation");
+  const positiveHoldings=holdings.filter(h=>h.value>0).sort((a,b)=>b.value-a.value);
+  if(!total || !positiveHoldings.length){hRoot.innerHTML='<div class="allocation-empty">종목 평가금액을 입력하면 비중이 표시됩니다.</div>';}
+  else{
+    hRoot.innerHTML=positiveHoldings.slice(0,12).map(x=>barHtml(x.name,x.value,total)).join("");
+  }
+}
+function barHtml(name,value,total){
+  const ratio=total?value/total*100:0;
+  return `<div class="bar-row">
+    <div class="bar-head"><span>${escapeHtml(name)}</span><strong>${ratio.toFixed(1)}%</strong></div>
+    <div class="bar"><span style="width:${Math.min(ratio,100)}%"></span></div>
+  </div>`;
+}
+function saveData(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(portfolio));
+  alert("현재 포트폴리오를 브라우저에 저장했습니다.");
+}
+function loadData(){
+  const saved=localStorage.getItem(STORAGE_KEY);
+  if(saved){
+    try{
+      const parsed=JSON.parse(saved);
+      if(parsed && Array.isArray(parsed.accounts)) portfolio=parsed;
+    }catch(e){
+      portfolio=createSamplePortfolio();
+    }
+  }
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(portfolio,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="investment_portfolio.json";a.click();
+  URL.revokeObjectURL(url);
+}
+function importJSON(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(!data.accounts || !Array.isArray(data.accounts)) throw new Error();
+      portfolio=data;render();saveData();
+    }catch(e){alert("올바른 포트폴리오 JSON 파일이 아닙니다.");}
+  };
+  reader.readAsText(file);
+  event.target.value="";
+}
+function loadSampleData(){
+  if(portfolio.accounts.length && !confirm("현재 입력된 내용을 예시 데이터로 바꿀까요?")) return;
+  portfolio = createSamplePortfolio();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolio));
+  render();
+}
+function resetAll(){
+  if(confirm("모든 계좌와 종목 정보를 초기화할까요?")){
+    portfolio={accounts:[]};
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  }
+}
+loadData();
+render();
+</script>
+</body>
+</html>
